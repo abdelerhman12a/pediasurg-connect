@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0e6f66" />
+<title>PediaSurg Connect — ديمو</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">+</span>
+      <div>
+        <h1>PediaSurg Connect</h1>
+        <p class="brand-sub">تحويل ومتابعة حالات جراحة الأطفال</p>
+      </div>
+    </div>
+    <span class="chip-demo">ديمو</span>
+  </div>
+  <p class="demo-note">كل الأسماء والأرقام هنا وهمية. العتبات والدرجات أمثلة مبدئية، مش بروتوكول طبي، ومستنية اعتماد جراح أطفال.</p>
+</header>
+
+<nav class="tabs" aria-label="أقسام الديمو">
+  <button type="button" class="tab is-on" data-screen="referral">تحويل حالة</button>
+  <button type="button" class="tab" data-screen="postop">متابعة بعد الجراحة</button>
+  <button type="button" class="tab" data-screen="dashboard">لوحة المستشفى <span class="count" id="alertCount">0</span></button>
+</nav>
+
+<main id="main">
+
+  <!-- ============ 1. تحويل حالة ============ -->
+  <section class="screen is-on" id="screen-referral">
+    <h2 class="screen-title">تحويل حالة</h2>
+    <p class="screen-sub">اختار الخدمات اللي الحالة محتاجاها. أي مستشفى ناقص خدمة بيخرج من الترتيب، والباقي بيترتب بزمن الوصول وموثوقية القدرات وحداثة بيانات التوافر.</p>
+
+    <form class="card" id="referralForm" novalidate>
+      <div class="field">
+        <label for="origin">الحالة جاية منين</label>
+        <select id="origin"></select>
+      </div>
+
+      <fieldset class="field">
+        <legend>الخدمات المطلوبة</legend>
+        <div class="chips" id="serviceChips"></div>
+        <p class="hint">الخدمات الأساسية شرط، مش نقاط. القرب مش بيعوّض خدمة ناقصة.</p>
+      </fieldset>
+
+      <div class="row2">
+        <div class="field">
+          <label for="ageMonths">السن (شهور)</label>
+          <input id="ageMonths" type="number" inputmode="numeric" min="0" max="216" value="8" />
+        </div>
+        <div class="field">
+          <label for="weightKg">الوزن (كجم)</label>
+          <input id="weightKg" type="number" inputmode="decimal" min="0.5" max="80" step="0.1" value="7.5" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="urgency">درجة الاستعجال</label>
+        <select id="urgency">
+          <option value="emergency">طوارئ — محتاج مكان دلوقتي</option>
+          <option value="urgent" selected>عاجل — خلال 24 ساعة</option>
+          <option value="elective">مجدول — خلال أسبوع</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="diagnosis">التشخيص المبدئي (اختياري)</label>
+        <input id="diagnosis" type="text" maxlength="80" placeholder="مثال: انسداد معوي" />
+      </div>
+
+      <button type="submit" class="btn btn-primary">دوّر على مستشفى</button>
+      <p class="err" id="referralError" role="alert" hidden></p>
+    </form>
+
+    <div id="referralResults" hidden></div>
+
+    <details class="card rules">
+      <summary>قواعد الترتيب زي ما هي في الكود</summary>
+      <ol>
+        <li>استبعاد أي مستشفى ناقص خدمة من الخدمات المطلوبة.</li>
+        <li>استبعاد المستشفى اللي مش بيستقبل تحويلات دلوقتي.</li>
+        <li>لو الحالة محتاجة عناية مركزة ومفيش سرير NICU فاضي، المستشفى بيخرج من الترتيب.</li>
+        <li>الدرجة من 100: خصم لحد 45 على زمن الوصول (الأسرع بياخد 0)، خصم 25 لو القدرات مش موثقة، وخصم 0–22 على حداثة بيانات التوافر (بيانات مفيش = 22).</li>
+      </ol>
+      <p class="hint">الدرجات دي أمثلة للديمو. أوزانها الحقيقية لازم تتحدد مع جراح أطفال وفريق التشغيل.</p>
+    </details>
+  </section>
+
+  <!-- ============ 2. متابعة بعد الجراحة ============ -->
+  <section class="screen" id="screen-postop">
+    <h2 class="screen-title">متابعة بعد الجراحة</h2>
+    <p class="screen-sub">ولي الأمر بيسجّل حالة الطفل من البيت. القواعد بتحوّل الإجابات لمستوى تنبيه، وكل تنبيه بيظهر سببه.</p>
+
+    <form class="card" id="postopForm" novalidate>
+      <div class="field">
+        <span class="label">كود الحالة (وهمي)</span>
+        <p class="case-code" id="caseCode">حالة 007</p>
+      </div>
+
+      <fieldset class="field">
+        <legend>نوع العملية</legend>
+        <div class="seg" id="procPicker"></div>
+      </fieldset>
+
+      <div id="procFields"></div>
+
+      <fieldset class="field">
+        <legend>علامات طوارئ — علّم لو موجودة</legend>
+        <div class="checks" id="signFields"></div>
+      </fieldset>
+
+      <button type="submit" class="btn btn-primary">سجّل المتابعة</button>
+      <p class="err" id="postopError" role="alert" hidden></p>
+    </form>
+
+    <div id="postopResult" hidden></div>
+  </section>
+
+  <!-- ============ 3. لوحة المستشفى ============ -->
+  <section class="screen" id="screen-dashboard">
+    <h2 class="screen-title">لوحة المستشفى</h2>
+    <p class="screen-sub">قائمة التنبيهات اللي وصلت من متابعة البيوت، وسبب كل تنبيه، والإجراء اللي الفريق سجّله.</p>
+
+    <div class="metrics" id="metrics"></div>
+
+    <div class="dash-head">
+      <div class="field">
+        <label for="doctor">انت مين دلوقتي</label>
+        <select id="doctor">
+          <option>د. مناوبة 1</option>
+          <option>د. مناوبة 2</option>
+          <option>أ. مناوبة التمريض</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filters" id="filters" role="group" aria-label="فلترة التنبيهات"></div>
+    <div id="queue"></div>
+    <div id="referralLog"></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>ديمو بحثي لـ PediaSurg Connect. البيانات كلها وهمية وترجع لحالتها عند إعادة تحميل الصفحة. مفيش أي بيانات مريض حقيقية ومفيش اتصال بأي مستشفى.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
